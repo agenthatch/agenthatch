@@ -16,6 +16,7 @@ This feeds into Harness C for precise interface inference.
 from __future__ import annotations
 
 import ast as _ast
+import codecs
 import hashlib
 import os
 import re as _re
@@ -159,42 +160,22 @@ def _try_read_text(filepath: Path) -> str | None:
     """Attempt to read file as text using binary-signature detection.
 
     Try decode, fail gracefully.
-    Returns content string (truncated to _MAX_FILE_CHARS) or None.
+    Returns text read from at most _MAX_FILE_BYTES bytes, or None.
     """
-    # Stage 1: Read binary head for signature detection
     try:
-        with open(filepath, "rb") as f:
+        with filepath.open("rb") as f:
             head = f.read(_BINARY_HEAD_CHECK)
-    except OSError:
+            if b"\x00" in head or any(head.startswith(sig) for sig in _BIN_SIGS):
+                return None
+            tail = f.read(_MAX_FILE_BYTES - _BINARY_HEAD_CHECK)
+
+        # A character can start in the probe and finish in the tail.
+        decoder = codecs.getincrementaldecoder("utf-8")()
+        text = decoder.decode(head, final=not tail)
+        decoder.errors = "replace"
+        return text + decoder.decode(tail, final=True)
+    except (OSError, UnicodeDecodeError):
         return None
-
-    if b"\x00" in head:
-        return None
-
-    for sig in _BIN_SIGS:
-        if head.startswith(sig):
-            return None
-
-    # Stage 2: Attempt UTF-8 decode
-    try:
-        text = head.decode("utf-8")
-    except UnicodeDecodeError:
-        return None
-
-    # Stage 3: Read remaining content
-    remaining = filepath.stat().st_size - _BINARY_HEAD_CHECK
-    if 0 < remaining < _MAX_FILE_BYTES:
-        try:
-            with open(filepath, "rb") as f:
-                f.seek(_BINARY_HEAD_CHECK)
-                rest = f.read(remaining).decode(
-                    "utf-8", errors="replace"
-                )
-                text += rest
-        except (UnicodeDecodeError, OSError):
-            pass
-
-    return text
 
 
 def _sha256(filepath: Path) -> str:

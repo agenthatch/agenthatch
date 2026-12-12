@@ -58,3 +58,18 @@ def test_no_bare_read_text(path: Path) -> None:
         "non-UTF-8 locales (Chinese Windows / LANG=C):\n  "
         + "\n  ".join(offenders)
     )
+
+
+@pytest.mark.parametrize("character", ["é", "श", "🐍"])
+def test_skill_context_keeps_text_split_at_binary_probe(tmp_path: Path, character: str) -> None:
+    """A valid UTF-8 code point can span the end of the binary probe."""
+    from agenthatch.skill.parser import assemble_context
+
+    (tmp_path / "SKILL.md").write_text("---\nname: probe\n---\n\nProbe.\n", encoding="utf-8")
+    guide_text = "a" * 511 + character + "\n"
+    (tmp_path / "guide.txt").write_text(guide_text, encoding="utf-8")
+
+    entries = assemble_context(tmp_path).file_manifest.content_bundle()
+    bundle = {entry["path"]: entry["content"] for entry in entries}
+
+    assert bundle.get("guide.txt") == guide_text
