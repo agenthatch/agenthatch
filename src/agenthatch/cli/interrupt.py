@@ -42,6 +42,10 @@ _BACKSPACE = 127
 _BACKSPACE_ALT = 8
 _ESC = 27
 
+# Indices in the list returned by termios.tcgetattr().
+_LFLAG = 3
+_CC = 6
+
 
 class EarlyInputReader:
     """Captures stdin during agent streaming, similar to Claude Code's earlyInput.
@@ -87,7 +91,7 @@ class EarlyInputReader:
                    ISIG   (Ctrl+C handled manually)
         Preserves: OPOST (output processing for Rich)
         """
-        if not sys.stdin.isatty():
+        if sys.platform == "win32" or not sys.stdin.isatty():
             return
 
         if EarlyInputReader._active_instance is not None:
@@ -103,11 +107,11 @@ class EarlyInputReader:
             new = termios.tcgetattr(fd)
             # Disable canonical mode, echo, and signal generation.
             # Preserve OPOST (output processing) — critical for Rich Live.
-            new[termios.LFLAG] &= ~(termios.ICANON | termios.ECHO | termios.ISIG)  # type: ignore[attr-defined]
+            new[_LFLAG] &= ~(termios.ICANON | termios.ECHO | termios.ISIG)
             # Minimum characters to read: 1
-            new[termios.CC][termios.VMIN] = 1  # type: ignore[attr-defined]
+            new[_CC][termios.VMIN] = 1
             # Timeout: 0 (non-blocking after first char)
-            new[termios.CC][termios.VTIME] = 0  # type: ignore[attr-defined]
+            new[_CC][termios.VTIME] = 0
             termios.tcsetattr(fd, termios.TCSAFLUSH, new)
         except Exception:
             # Raw mode is unavailable — Windows has no ``termios`` at all, and
@@ -145,7 +149,7 @@ class EarlyInputReader:
             self._thread.join(timeout=1.0)
 
         # Restore terminal
-        if self._original_stdin_settings is not None:
+        if sys.platform != "win32" and self._original_stdin_settings is not None:
             try:
                 import termios
                 termios.tcsetattr(
