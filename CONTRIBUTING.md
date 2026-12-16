@@ -99,6 +99,10 @@ One command runs everything:
 hatch run quality:check
 ```
 
+Install [Hatch](https://hatch.pypa.io/latest/install/) first if the `hatch`
+command is unavailable. If you already use uv, you can run the gate directly
+from the repository root with `uvx hatch run quality:check`.
+
 This executes, in order:
 
 1. `ruff check src/` — lint and import ordering
