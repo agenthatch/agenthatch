@@ -1,7 +1,7 @@
 """Regression guard: ``EarlyInputReader`` must stay inactive without raw mode.
 
-On Windows ``termios`` does not exist, so the raw-mode setup inside
-``EarlyInputReader.start()`` always fails there.  The byte-wise reader thread
+On Windows ``termios`` does not exist, so ``EarlyInputReader.start()`` skips
+raw-mode setup.  The byte-wise reader thread
 used to be started anyway.
 
 That was the cause of the "blind input" bug in ``agenthatch run``: without raw
@@ -42,6 +42,7 @@ def _simulate_no_termios(monkeypatch: pytest.MonkeyPatch) -> None:
     ImportError, which mirrors the platform rather than the host OS — so this
     guard runs identically on Linux and macOS CI.
     """
+    monkeypatch.setattr(sys, "platform", "linux")
     monkeypatch.setitem(sys.modules, "termios", None)
     monkeypatch.setattr(sys, "stdin", _FakeTtyStdin())
 
@@ -89,6 +90,16 @@ def test_repeated_cycles_do_not_leak_threads(
         assert reader._thread is None
 
 
+def test_windows_skips_terminal_setup(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(sys, "stdin", None)
+    reader = EarlyInputReader(object())
+    reader.start()
+    reader.stop()
+    assert reader._thread is None
+    assert EarlyInputReader._active_instance is None
+
+
 def test_reader_still_starts_when_raw_mode_works(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -103,8 +114,6 @@ def test_reader_still_starts_when_raw_mode_works(
         # Real termios indices: tcgetattr returns
         # [iflag, oflag, cflag, lflag, ispeed, ospeed, cc] — lflag holds the
         # ECHO/ICANON/ISIG bits and cc is the control-character array.
-        LFLAG = 3
-        CC = 6
         ICANON = 2
         ECHO = 8
         ISIG = 1
@@ -118,6 +127,7 @@ def test_reader_still_starts_when_raw_mode_works(
         def tcsetattr(self, fd: int, when: int, attrs: list[object]) -> None:
             return None
 
+    monkeypatch.setattr(sys, "platform", "linux")
     monkeypatch.setitem(sys.modules, "termios", _FakeTermios())
     monkeypatch.setattr(sys, "stdin", _FakeTtyStdin())
     # Let the reader loop exit at once instead of blocking on a real fd.
