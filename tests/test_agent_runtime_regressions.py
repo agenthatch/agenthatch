@@ -116,7 +116,7 @@ class TestBug23LegacyFallbackUpdatesScriptName:
         """
         src = Path(
             "agenthatch-core/src/agenthatch_core/agent.py"
-        ).read_text()
+        ).read_text(encoding="utf-8")
         assert "Bug 23" in src or "Bug #23" in src, (
             "Bug 23 comment must be in source for future readers"
         )

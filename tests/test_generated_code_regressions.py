@@ -327,7 +327,7 @@ class TestR4V16SysModulesRegistered:
             Path(__file__).resolve().parent.parent
             / "src" / "agenthatch" / "cli" / "commands" / "run.py"
         )
-        source = run_path.read_text()
+        source = run_path.read_text(encoding="utf-8")
 
         # Sanity: file exists and is readable
         assert source, f"run.py is empty or unreadable at {run_path}"
