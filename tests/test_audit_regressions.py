@@ -409,7 +409,7 @@ class TestBug18StreamingKBPreservesAccumulatedText:
         """
         src = Path(
             "agenthatch-core/src/agenthatch_core/loop/agent_loop.py"
-        ).read_text()
+        ).read_text(encoding="utf-8")
         # The fixed code has three branches in order
         assert "if has_yielded_text:" in src
         assert "elif accumulated_text:" in src

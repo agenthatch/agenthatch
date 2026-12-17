@@ -232,7 +232,7 @@ class TestBugThinkingDeltaDeferredImport:
             Path(__file__).parent.parent
             / "agenthatch-core" / "src" / "agenthatch_core" / "llm" / "client.py"
         )
-        source = client_path.read_text()
+        source = client_path.read_text(encoding="utf-8")
         tree = ast.parse(source)
 
         # Find any ast.FunctionDef named chat_stream
@@ -275,7 +275,7 @@ class TestBugThinkingTokensGetattr:
             Path(__file__).parent.parent
             / "agenthatch-core" / "src" / "agenthatch_core" / "loop" / "agent_loop.py"
         )
-        source = agent_path.read_text()
+        source = agent_path.read_text(encoding="utf-8")
         tree = ast.parse(source)
 
         # Search for usage of "reasoning_tokens" — must be inside getattr
