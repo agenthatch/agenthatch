@@ -6,6 +6,7 @@ and v0.4 SkillAgent initialization (via SkillAgent.from_ahspec()).
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -222,7 +223,7 @@ class BaseSpec(BaseModel):
     @classmethod
     def _coerce_timeout(cls, v: Any) -> str:
         """Coerce int/float timeout values to string format."""
-        if isinstance(v, bool):
+        if isinstance(v, bool) or (isinstance(v, float) and not math.isfinite(v)):
             return "60s"
         if isinstance(v, (int, float)):
             return f"{int(v)}s"
@@ -251,26 +252,7 @@ def _coerce_base_data(base_data: dict[str, Any]) -> dict[str, Any]:
 
     # timeout: int 60 → "60s", str "45" → "45s", None/{}/[] → "60s"
     if "timeout" in data:
-        val = data["timeout"]
-        if isinstance(val, bool):
-            data["timeout"] = "60s"
-        elif isinstance(val, (int, float)):
-            data["timeout"] = f"{int(val)}s"
-        elif isinstance(val, str):
-            cleaned = val.strip()
-            if cleaned:
-                normalized = cleaned.rstrip("s") + "s"
-                try:
-                    int(normalized.rstrip("s"))
-                    data["timeout"] = normalized
-                except ValueError:
-                    data["timeout"] = "60s"
-            else:
-                data["timeout"] = "60s"
-        elif isinstance(val, (dict, list)):
-            data["timeout"] = "60s"
-        elif val is None:
-            data["timeout"] = "60s"
+        data["timeout"] = BaseSpec._coerce_timeout(data["timeout"])
 
     # runtime: normalize, reject invalid values
     VALID_RUNTIMES = {"python3.11", "bash", "node20"}
