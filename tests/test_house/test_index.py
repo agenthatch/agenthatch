@@ -679,3 +679,10 @@ class TestUpdateAgentOutputPersistence:
         reloaded = SkillhouseIndex(store_path=str(tmp_skillhouse))
         entry = reloaded.get_entry("test")
         assert entry["agent_output"] == "/new/path"
+
+
+def test_search_with_only_blank_triggers(tmp_path: Path) -> None:
+    index = SkillhouseIndex(tmp_path / "skillhouse.json")
+    index.add_entry("blank", make_spec(skill_id="blank", triggers=["", "  "]), "blank.yaml")
+    with patch.object(index, "_ensure_embedder"):
+        assert index.search("weather") == []
