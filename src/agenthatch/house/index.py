@@ -110,8 +110,9 @@ class SkillhouseIndex:
         self._bm25_ids = []
         for sid, entry in self._data["entries"].items():
             triggers = entry.get("intent", {}).get("triggers", [])
-            if triggers:
-                self._bm25_docs.append(" ".join(triggers))
+            doc = " ".join(triggers)
+            if doc.strip():
+                self._bm25_docs.append(doc)
                 self._bm25_ids.append(sid)
 
         if self._bm25_docs:
