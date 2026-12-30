@@ -33,6 +33,16 @@ class TestValidateProviderName:
         with pytest.raises(ConfigError):
             validate_provider_name("my provider")
 
+    @pytest.mark.parametrize("name", ["openai\n", "a\n", "my-llm\r\n", "\nopenai"])
+    def test_trailing_or_leading_newline(self, name):
+        with pytest.raises(ConfigError):
+            validate_provider_name(name)
+
+    @pytest.mark.parametrize("value", [123, None, ["openai"], True])
+    def test_non_string_input(self, value):
+        with pytest.raises(ConfigError):
+            validate_provider_name(value)
+
 
 class TestValidateBaseUrl:
     """Base URL validation tests."""
