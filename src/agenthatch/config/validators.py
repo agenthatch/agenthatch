@@ -13,7 +13,7 @@ from agenthatch.exceptions import ConfigError
 __all__ = ["validate_provider_name", "validate_base_url", "validate_config_integrity"]
 
 
-_PROVIDER_NAME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9_.-]*$")
+_PROVIDER_NAME_RE = re.compile(r"\A[a-zA-Z][a-zA-Z0-9_.-]*\Z")
 
 
 def validate_provider_name(name: str) -> None:
@@ -27,6 +27,8 @@ def validate_provider_name(name: str) -> None:
     Raises:
         ConfigError: Name is invalid
     """
+    if not isinstance(name, str):
+        raise ConfigError("Provider name must be a string")
     if not name or len(name) < 2:
         raise ConfigError("Provider name must be at least 2 characters")
     if not _PROVIDER_NAME_RE.match(name):
