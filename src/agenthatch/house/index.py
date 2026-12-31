@@ -185,7 +185,12 @@ class SkillhouseIndex:
     # ── Search ────────────────────────────────────────────────────────
 
     def search(
-        self, query: str, top_k: int = 5, alpha: float = 0.7
+        self,
+        query: str,
+        top_k: int = 5,
+        alpha: float = 0.7,
+        *,
+        type_filter: str | None = None,
     ) -> list[SearchResult]:
         """Hybrid search: BM25 keyword + embedding semantic.
 
@@ -193,6 +198,7 @@ class SkillhouseIndex:
             query: Natural language search query.
             top_k: Max number of results to return.
             alpha: Keyword weight (0.0=embedding-only, 1.0=keyword-only).
+            type_filter: Only include skills providing this capability type.
 
         Returns:
             Ranked list of SearchResult (highest score first).
@@ -228,6 +234,16 @@ class SkillhouseIndex:
                 scores[sid] = scores.get(sid, 0.0) + (1.0 - alpha) * cos_sim
                 if sid not in match_sources:
                     match_sources[sid] = "embedding"
+
+        # Filter before limiting so other capability types cannot crowd out matches.
+        if type_filter:
+            scores = {
+                sid: score for sid, score in scores.items()
+                if any(
+                    cap.get("type") == type_filter
+                    for cap in self._data["entries"][sid].get("interface", {}).get("provides", [])
+                )
+            }
 
         # Rank and return
         ranked = sorted(scores.items(), key=lambda x: x[1], reverse=True)[:top_k]

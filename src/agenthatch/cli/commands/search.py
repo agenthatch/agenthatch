@@ -5,16 +5,13 @@ Uses hybrid search: keyword (triggers) + embedding (satisfies).
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Annotated
+from typing import Annotated
 
 import typer
 from rich.table import Table
 
 from agenthatch.cli import console
 from agenthatch.config import Config
-
-if TYPE_CHECKING:
-    from agenthatch.house.index import SearchResult
 
 
 def search_command(
@@ -63,17 +60,7 @@ def search_command(
         raise typer.Exit(code=1)
 
     idx = SkillhouseIndex(str(sh_path))
-    results = idx.search(query, top_k=top_k)
-
-    # Apply type filter if specified
-    if type_filter and results:
-        filtered: list[SearchResult] = []
-        for r in results:
-            entry = idx.get_entry(r.skill_id) or {}
-            provides = entry.get("interface", {}).get("provides", [])
-            if any(c.get("type") == type_filter for c in provides):
-                filtered.append(r)
-        results = filtered
+    results = idx.search(query, top_k=top_k, type_filter=type_filter)
 
     if json_output:
         import json
