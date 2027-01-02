@@ -83,7 +83,7 @@ def list_skills(
     ] = None,
     discover: Annotated[
         bool,
-        typer.Option("--discover", help="Auto-discover skills from filesystem"),
+        typer.Option("--discover/--no-discover", help="Auto-discover skills from filesystem"),
     ] = True,
 ) -> None:
     """List all registered skills and discover new ones.
@@ -377,7 +377,7 @@ def skills_command(
     ] = None,
     discover: Annotated[
         bool,
-        typer.Option("--discover", help="Auto-discover skills from filesystem"),
+        typer.Option("--discover/--no-discover", help="Auto-discover skills from filesystem"),
     ] = True,
 ) -> None:
     """List all registered skills (alias for 'agenthatch skill list').
