@@ -203,11 +203,23 @@ def _check_skillhouse() -> _Check:
 
     try:
         data = json.loads(sh_path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or not isinstance(data.get("entries"), dict):
+            return _Check(
+                passed=False,
+                message="skillhouse.json — expected an object with an 'entries' object",
+                fix="Check the index structure or restore a valid backup",
+            )
         version = data.get("version", "unknown")
-        entries = len(data.get("entries", {}))
+        entries = len(data["entries"])
         return _Check(
             passed=True,
             message=f"skillhouse.json — v{version}, {entries} skills indexed",
+        )
+    except UnicodeDecodeError:
+        return _Check(
+            passed=False,
+            message="skillhouse.json — invalid UTF-8",
+            fix="Save the index as UTF-8 or restore a valid backup",
         )
     except json.JSONDecodeError as e:
         return _Check(
