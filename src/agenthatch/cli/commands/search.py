@@ -24,7 +24,7 @@ def search_command(
     ],
     top_k: Annotated[
         int,
-        typer.Option("--top", "-k", help="Max results"),
+        typer.Option("--top", "-k", min=0, help="Max results"),
     ] = 5,
     json_output: Annotated[
         bool,
